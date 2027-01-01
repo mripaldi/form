@@ -121,6 +121,14 @@ body{
 }
 .field select.sel-ok{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:700}
 .field select.sel-err{background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:700}
+.opt-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-btn{
+  padding:11px 10px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(6,11,25,.9);color:var(--muted);font:inherit;font-size:12px;
+  font-weight:700;cursor:pointer;text-align:center;transition:.15s ease;
+}
+.opt-btn.aktif-ok{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.opt-btn.aktif-err{background:var(--red-soft);border-color:var(--red);color:var(--red)}
 .field input[readonly]{opacity:.72;cursor:not-allowed}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--cyan)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -236,20 +244,18 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
             <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
             <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
           </div>
-          <div class="row2">
-            <div class="field">
-              <label>Sloc Accuracy *</label>
-              <select id="fslocacc" class="sel-ok">
-                <option value="SESUAI SLOC">SESUAI SLOC</option>
-                <option value="TIDAK SESUAI SLOC">TIDAK SESUAI SLOC</option>
-              </select>
+          <div class="field">
+            <label>Sloc Accuracy *</label>
+            <div class="opt-list" id="fslocacc">
+              <button type="button" class="opt-btn aktif-ok" data-val="SESUAI SLOC">SESUAI SLOC</button>
+              <button type="button" class="opt-btn" data-val="TIDAK SESUAI SLOC">TIDAK SESUAI SLOC</button>
             </div>
-            <div class="field">
-              <label>Validation Label *</label>
-              <select id="flabel" class="sel-ok">
-                <option value="ADA LABEL">ADA LABEL</option>
-                <option value="TIDAK ADA LABEL">TIDAK ADA LABEL</option>
-              </select>
+          </div>
+          <div class="field">
+            <label>Validation Label *</label>
+            <div class="opt-list" id="flabel">
+              <button type="button" class="opt-btn aktif-ok" data-val="ADA LABEL">ADA LABEL</button>
+              <button type="button" class="opt-btn" data-val="TIDAK ADA LABEL">TIDAK ADA LABEL</button>
             </div>
           </div>
           <button class="btn" id="fsubmit" type="submit">Simpan ke Spreadsheet</button>
@@ -293,6 +299,8 @@ let RIWAYAT = [];
 let FILTER = 'all';
 let VIEW = 'task';
 let SELECTED = null;
+let SLOC_ACC = 'SESUAI SLOC';
+let VAL_LABEL = 'ADA LABEL';
 
 function getPic() {
   return (localStorage.getItem('dcc_pic_gmail') || '').trim().toLowerCase();
@@ -428,9 +436,10 @@ function openForm(task) {
   $('fgap').value = '';
   $('fbad').value = task.badQty || 0;
   $('fldp').value = task.ldpQty || 0;
-  $('fslocacc').value = 'SESUAI SLOC';
-  $('flabel').value = 'ADA LABEL';
-  updateSelectColors();
+  SLOC_ACC = 'SESUAI SLOC';
+  VAL_LABEL = 'ADA LABEL';
+  setOpt('fslocacc', SLOC_ACC, 'SESUAI SLOC');
+  setOpt('flabel', VAL_LABEL, 'ADA LABEL');
   $('fmsg').textContent = '';
   $('fmsg').className = 'msg';
   switchView('form');
@@ -483,12 +492,25 @@ function updateGap() {
 }
 $('fact').oninput = updateGap;
 $('fback').onclick = () => switchView('task');
-function updateSelectColors() {
-  $('fslocacc').className = $('fslocacc').value === 'SESUAI SLOC' ? 'sel-ok' : 'sel-err';
-  $('flabel').className = $('flabel').value === 'ADA LABEL' ? 'sel-ok' : 'sel-err';
+function setOpt(id, val, okVal) {
+  $(id).querySelectorAll('.opt-btn').forEach(b => {
+    const active = b.dataset.val === val;
+    b.classList.remove('aktif-ok', 'aktif-err');
+    if (active) b.classList.add(val === okVal ? 'aktif-ok' : 'aktif-err');
+  });
 }
-$('fslocacc').onchange = updateSelectColors;
-$('flabel').onchange = updateSelectColors;
+$('fslocacc').onclick = e => {
+  const b = e.target.closest('.opt-btn');
+  if (!b) return;
+  SLOC_ACC = b.dataset.val;
+  setOpt('fslocacc', SLOC_ACC, 'SESUAI SLOC');
+};
+$('flabel').onclick = e => {
+  const b = e.target.closest('.opt-btn');
+  if (!b) return;
+  VAL_LABEL = b.dataset.val;
+  setOpt('flabel', VAL_LABEL, 'ADA LABEL');
+};
 $('reloadBtn').onclick = loadData;
 $('refreshTaskBtn').onclick = loadData;
 document.addEventListener('visibilitychange', () => {
@@ -513,8 +535,8 @@ $('dccform').onsubmit = async e => {
       salesQty: $('fsales').value,
       badQty: $('fbad').value,
       ldpQty: $('fldp').value,
-      slocAccuracy: $('fslocacc').value,
-      validationLabel: $('flabel').value
+      slocAccuracy: SLOC_ACC,
+      validationLabel: VAL_LABEL
     });
     $('fmsg').className = 'msg ok';
     $('fmsg').textContent = `Tersimpan! PIC: ${res.pic} · ${res.timestamp}`;
