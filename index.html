@@ -251,15 +251,15 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
           <div class="field"><label>Product Name</label><input id="fname" readonly></div>
           <div class="row2">
             <div class="field"><label>Available (System)</label><input id="fsys" type="number" readonly></div>
-            <div class="field"><label>Actual (Qty Fisik) *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
-          </div>
-          <div class="row2">
-            <div class="field"><label>Sales (Read Only)</label><input id="fsales" type="number" min="0" value="0" readonly></div>
             <div class="field"><label>Gap (Otomatis: Actual - Available)</label><input id="fgap" type="number" readonly value="0"></div>
           </div>
           <div class="row2">
-            <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
+            <div class="field"><label>Bad Qty (Read Only)</label><input id="fbad" type="number" min="0" value="0" readonly></div>
             <div class="field"><label>LDP Qty (Read Only)</label><input id="fldp" type="number" min="0" value="0" readonly></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Actual (Qty Fisik) *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
+            <div class="field"><label>Sales</label><input id="fsales" type="number" min="0" value="0"></div>
           </div>
           <div class="field">
             <label>Sloc Accuracy *</label>
