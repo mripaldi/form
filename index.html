@@ -141,6 +141,17 @@ body{
 .btn-ghost{
   background:transparent;color:var(--text);border:1px solid var(--line);margin-top:8px;
 }
+.sku-row{display:flex;gap:6px;align-items:stretch}
+.sku-row input{flex:1;min-width:0}
+.copy-btn{
+  flex:0 0 auto;padding:0 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--cyan-soft);color:#e0fbff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+.copy-btn.ok{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.sticky-submit{
+  position:sticky;bottom:92px;z-index:20;margin-top:8px;padding:10px 0 4px;
+  background:linear-gradient(180deg,rgba(10,16,36,0),rgba(10,16,36,.95) 28%);
+}
 .msg{margin:10px 0 0;font-size:12px;text-align:center;line-height:1.4}
 .msg.ok{color:var(--green)}.msg.err{color:var(--red)}
 .hist-item{
@@ -228,7 +239,13 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
             <div class="field"><label>Timestamp (Otomatis)</label><input id="ftime" readonly></div>
           </div>
           <div class="row2">
-            <div class="field"><label>SKU</label><input id="fsku" readonly required></div>
+            <div class="field">
+              <label>SKU</label>
+              <div class="sku-row">
+                <input id="fsku" readonly required>
+                <button id="copySkuBtn" class="copy-btn" type="button">Salin</button>
+              </div>
+            </div>
             <div class="field"><label>SLOC</label><input id="fsloc" readonly required></div>
           </div>
           <div class="field"><label>Product Name</label><input id="fname" readonly></div>
@@ -237,12 +254,12 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
             <div class="field"><label>Actual (Qty Fisik) *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
           </div>
           <div class="row2">
-            <div class="field"><label>Sales</label><input id="fsales" type="number" min="0" value="0"></div>
+            <div class="field"><label>Sales (Read Only)</label><input id="fsales" type="number" min="0" value="0" readonly></div>
             <div class="field"><label>Gap (Otomatis: Actual - Available)</label><input id="fgap" type="number" readonly value="0"></div>
           </div>
           <div class="row2">
             <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
-            <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
+            <div class="field"><label>LDP Qty (Read Only)</label><input id="fldp" type="number" min="0" value="0" readonly></div>
           </div>
           <div class="field">
             <label>Sloc Accuracy *</label>
@@ -258,7 +275,9 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
               <button type="button" class="opt-btn" data-val="TIDAK ADA LABEL">TIDAK ADA LABEL</button>
             </div>
           </div>
-          <button class="btn" id="fsubmit" type="submit">Simpan ke Spreadsheet</button>
+          <div class="sticky-submit">
+            <button class="btn" id="fsubmit" type="submit">Simpan ke Spreadsheet</button>
+          </div>
           <button class="btn btn-ghost" id="fback" type="button">Kembali ke Daftar Task</button>
           <p id="fmsg" class="msg"></p>
         </form>
@@ -459,6 +478,22 @@ async function loadData() {
 }
 
 $('picbtn').onclick = bukaPicDialog;
+$('copySkuBtn').onclick = async () => {
+  const val = $('fsku').value;
+  if (!val) return;
+  try {
+    await navigator.clipboard.writeText(val);
+  } catch {
+    $('fsku').select();
+    document.execCommand('copy');
+  }
+  $('copySkuBtn').textContent = '✓ Tersalin';
+  $('copySkuBtn').classList.add('ok');
+  setTimeout(() => {
+    $('copySkuBtn').textContent = 'Salin';
+    $('copySkuBtn').classList.remove('ok');
+  }, 1500);
+};
 $('picsave').onclick = () => {
   const email = $('picinput').value.trim().toLowerCase();
   if (!/^[^\s@]+@gmail\.com$/i.test(email)) return alert('Masukkan alamat Gmail yang valid (@gmail.com).');
