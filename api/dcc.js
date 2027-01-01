@@ -187,7 +187,26 @@ const fungsi = {
       values: [row]
     });
 
-    return { timestamp: ts, pic: email, sku: skuClean, sloc: slocClean, actualQty: act, selisih };
+    // Update juga baris yang cocok di tab DCC V2 SK: A:B = [Timestamp, PIC], I:M = [Actual Qty, Selisih, Bad Qty, LDP Qty, Catatan]
+    const srcTab = s.cari(SOURCE_TAB);
+    let updatedRow = null;
+    if (srcTab) {
+      const srcRows = (await s.panggil(`/values/${s.range(srcTab, 'C2:E')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+      const idx = srcRows.findIndex(
+        r => String(r[0] ?? '').trim() === skuClean && String(r[2] ?? '').trim().toUpperCase() === slocClean
+      );
+      if (idx >= 0) {
+        updatedRow = idx + 2;
+        await s.panggil(`/values/${s.range(srcTab, `A${updatedRow}:B${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
+          values: [[ts, email]]
+        });
+        await s.panggil(`/values/${s.range(srcTab, `I${updatedRow}:M${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
+          values: [[act, selisih, bad, ldp, String(catatan ?? '').trim()]]
+        });
+      }
+    }
+
+    return { timestamp: ts, pic: email, sku: skuClean, sloc: slocClean, actualQty: act, selisih, updatedRow };
   }
 };
 
