@@ -114,13 +114,15 @@ body{
 }
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .field label{font-size:12px;color:var(--muted);font-weight:600}
-.field input,.field textarea{
+.field input,.field textarea,.field select{
   width:100%;padding:11px 13px;border-radius:12px;
   background:rgba(6,11,25,.9);border:1px solid var(--line);
   color:var(--text);font:inherit;font-size:13px;outline:none;
 }
+.field select.sel-ok{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:700}
+.field select.sel-err{background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:700}
 .field input[readonly]{opacity:.72;cursor:not-allowed}
-.field input:focus,.field textarea:focus{border-color:var(--cyan)}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--cyan)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{
   width:100%;padding:13px;border-radius:14px;border:0;cursor:pointer;
@@ -224,13 +226,29 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
           <div class="field"><label>Product Name</label><input id="fname" readonly></div>
           <div class="row2">
             <div class="field"><label>Available (System)</label><input id="fsys" type="number" readonly></div>
-            <div class="field"><label>Qty Fisik *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
+            <div class="field"><label>Actual (Qty Fisik) *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
           </div>
           <div class="row2">
+            <div class="field"><label>Sales</label><input id="fsales" type="number" min="0" value="0"></div>
             <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
-            <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
           </div>
-          <div class="field"><label>Catatan (Opsional)</label><textarea id="fcat" rows="2" placeholder="Keterangan tambahan jika ada selisih..."></textarea></div>
+          <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
+          <div class="row2">
+            <div class="field">
+              <label>Sloc Accuracy *</label>
+              <select id="fslocacc" class="sel-ok">
+                <option value="SESUAI SLOC">SESUAI SLOC</option>
+                <option value="TIDAK SESUAI SLOC">TIDAK SESUAI SLOC</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Validation Label *</label>
+              <select id="flabel" class="sel-ok">
+                <option value="ADA LABEL">ADA LABEL</option>
+                <option value="TIDAK ADA LABEL">TIDAK ADA LABEL</option>
+              </select>
+            </div>
+          </div>
           <button class="btn" id="fsubmit" type="submit">Simpan ke Spreadsheet</button>
           <button class="btn btn-ghost" id="fback" type="button">Kembali ke Daftar Task</button>
           <p id="fmsg" class="msg"></p>
@@ -381,7 +399,11 @@ function renderAll() {
             <span class="badge ${r.selisih === 0 ? 'b-ok' : 'b-err'}">${r.selisih === 0 ? 'Sesuai' : 'Selisih ' + (r.selisih > 0 ? '+' : '') + r.selisih}</span>
           </div>
           <div>${esc(r.name)}</div>
-          <div class="sub">Fisik: ${r.actualQty} (Sys: ${r.systemAvailable}) · PIC: ${esc(r.pic)} · ${esc(r.timestamp)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
+            <span class="badge ${r.accuracy === 'SESUAI SLOC' ? 'b-ok' : 'b-err'}">${esc(r.accuracy || '-')}</span>
+            <span class="badge ${r.validationLabel === 'ADA LABEL' ? 'b-ok' : 'b-err'}">${esc(r.validationLabel || '-')}</span>
+          </div>
+          <div class="sub">Actual: ${r.actualQty} · Sales: ${r.salesQty || 0} (Sys: ${r.systemAvailable}) · PIC: ${esc(r.pic)} · ${esc(r.timestamp)}</div>
         </div>`).join('')
     : '<p style="text-align:center;color:var(--muted);font-size:13px">Belum ada riwayat input.</p>';
 }
@@ -399,9 +421,12 @@ function openForm(task) {
   $('fname').value = task.name;
   $('fsys').value = task.available;
   $('fact').value = '';
+  $('fsales').value = 0;
   $('fbad').value = task.badQty || 0;
   $('fldp').value = task.ldpQty || 0;
-  $('fcat').value = '';
+  $('fslocacc').value = 'SESUAI SLOC';
+  $('flabel').value = 'ADA LABEL';
+  updateSelectColors();
   $('fmsg').textContent = '';
   $('fmsg').className = 'msg';
   switchView('form');
@@ -448,6 +473,12 @@ $('grid').onclick = e => {
   openForm(TASKS[Number(c.dataset.idx)]);
 };
 $('fback').onclick = () => switchView('task');
+function updateSelectColors() {
+  $('fslocacc').className = $('fslocacc').value === 'SESUAI SLOC' ? 'sel-ok' : 'sel-err';
+  $('flabel').className = $('flabel').value === 'ADA LABEL' ? 'sel-ok' : 'sel-err';
+}
+$('fslocacc').onchange = updateSelectColors;
+$('flabel').onchange = updateSelectColors;
 $('reloadBtn').onclick = loadData;
 $('refreshTaskBtn').onclick = loadData;
 document.addEventListener('visibilitychange', () => {
@@ -469,9 +500,11 @@ $('dccform').onsubmit = async e => {
       sloc: $('fsloc').value,
       systemAvailable: $('fsys').value,
       actualQty: $('fact').value,
+      salesQty: $('fsales').value,
       badQty: $('fbad').value,
       ldpQty: $('fldp').value,
-      catatan: $('fcat').value
+      slocAccuracy: $('fslocacc').value,
+      validationLabel: $('flabel').value
     });
     $('fmsg').className = 'msg ok';
     $('fmsg').textContent = `Tersimpan! PIC: ${res.pic} · ${res.timestamp}`;
