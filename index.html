@@ -203,6 +203,7 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
         <button class="pill" data-f="L3">Lantai 3</button>
         <button class="pill" data-f="wait">Belum Input</button>
         <button class="pill" data-f="done">Sudah Input</button>
+        <button class="pill" id="refreshTaskBtn" type="button">🔄 Muat Ulang</button>
       </div>
       <div class="grid" id="grid"></div>
     </section>
@@ -292,6 +293,7 @@ function bukaPicDialog() {
 async function api(fn, payload = {}) {
   const res = await fetch('/api/dcc', {
     method: 'POST',
+    cache: 'no-store',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ fn, payload })
   });
@@ -369,7 +371,7 @@ function renderAll() {
             <div class="card-foot">${lt}${rec ? ' · PIC: ' + esc(rec.pic.split('@')[0]) : ''}</div>
           </div>`;
       }).join('')
-    : '<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px">Tidak ada task yang cocok.</p>';
+    : `<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px">${TASKS.length ? 'Tidak ada task yang cocok.' : 'Tab DCC V2 SK kosong / sudah di-backup.'}</p>`;
 
   $('histlist').innerHTML = RIWAYAT.length
     ? RIWAYAT.slice(0, 100).map(r => `
@@ -447,6 +449,10 @@ $('grid').onclick = e => {
 };
 $('fback').onclick = () => switchView('task');
 $('reloadBtn').onclick = loadData;
+$('refreshTaskBtn').onclick = loadData;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && VIEW !== 'form') loadData();
+});
 
 $('dccform').onsubmit = async e => {
   e.preventDefault();
