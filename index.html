@@ -204,6 +204,13 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
     <section id="v-home" class="hide">
       <div class="stats" id="homestats"></div>
       <div class="panel">
+        <h3 style="margin:0 0 10px;font-size:15px">Project MTG sudah Done</h3>
+        <div class="stats" style="grid-template-columns:1fr 1fr;margin:0">
+          <div class="stat"><b id="mtgSkuDone">-</b><span>Jumlah SKU Done</span></div>
+          <div class="stat"><b id="mtgQtyDone">-</b><span>Jumlah Qty Done</span></div>
+        </div>
+      </div>
+      <div class="panel">
         <h3 id="hometitle" style="margin:0 0 8px;font-size:15px">Ringkasan Task DCC V2 SK</h3>
         <p id="homedesc" style="margin:0;font-size:12px;color:var(--muted);line-height:1.6">
           • Sumber data otomatis diambil dari tab <b>DCC V2 SK</b>.<br>
@@ -287,7 +294,7 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
           <div class="field"><label>SKU</label><div class="sku-row"><input id="msku" readonly><button id="copyMtgBtn" class="copy-btn" type="button">Salin</button></div></div>
           <div class="field"><label>Product Name</label><input id="mname" readonly></div>
           <div class="row2"><div class="field"><label>Qty</label><input id="mqty" readonly></div><div class="field"><label>Category</label><input id="mcat" readonly></div></div>
-          <div class="row2"><div class="field"><label>Dari Rak</label><input id="mdari" readonly></div><div class="field"><label>Ke Rak *</label><input id="mke" required></div></div>
+          <div class="row2"><div class="field"><label>Dari Rak</label><input id="mdari" readonly></div><div class="field"><label>Ke Rak (hanya lihat)</label><input id="mke" readonly></div></div>
           <div class="field"><label>Status *</label><div class="opt-list" id="mstatus">
             <button type="button" class="opt-btn" data-val="DONE">DONE</button>
             <button type="button" class="opt-btn" data-val="KENDALA">KENDALA</button>
@@ -463,9 +470,17 @@ async function loadData() {
   try {
     if (MODE === 'mtg') {
       MTG = (await api('getProject')).tasks || [];
+      renderMtgDone();
       renderAll();
       return;
     }
+    // Ringkasan Project MTG di Home tetap dimuat saat daftar DCC V2 SK yang aktif
+    api('getProject').then(r => {
+      MTG = r.tasks || [];
+      renderMtgDone();
+    }).catch(() => {
+      $('mtgSkuDone').textContent = $('mtgQtyDone').textContent = '-';
+    });
     const res = await api('getTasks');
     TASKS = res.tasks || [];
     RIWAYAT = res.riwayat || [];
@@ -598,6 +613,12 @@ const HOME_SK = { title: $('hometitle').textContent, desc: $('homedesc').innerHT
 const badgeMtg = t => t.status === 'DONE' ? ['done', 'b-ok', 'Done']
   : t.status === 'KENDALA' ? ['diff', 'b-err', 'Kendala'] : ['', 'b-wait', 'Belum'];
 
+function renderMtgDone() {
+  const done = MTG.filter(t => t.status === 'DONE');
+  $('mtgSkuDone').textContent = new Set(done.map(t => t.sku)).size;
+  $('mtgQtyDone').textContent = done.reduce((n, t) => n + t.qty, 0);
+}
+
 function renderMtg() {
   const done = MTG.filter(t => t.status).length;
   $('subhdr').textContent = `${MTG.length} task pindah rak · ${done} sudah diinput`;
@@ -678,7 +699,7 @@ $('mtgform').onsubmit = async e => {
   try {
     await api('submitProject', {
       pic, row: MTG_SEL.row, sku: MTG_SEL.sku, dariRak: MTG_SEL.dariRak,
-      keRak: $('mke').value, status: MTG_STATUS, notes: $('mnotes').value
+      status: MTG_STATUS, notes: $('mnotes').value
     });
     MTG_SEL = null;
     await loadData();
