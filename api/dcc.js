@@ -168,7 +168,7 @@ const fungsi = {
     const sales = Math.max(0, Number(salesQty) || 0);
     const bad = Math.max(0, Number(badQty) || 0);
     const ldp = Math.max(0, Number(ldpQty) || 0);
-    const gap = act + sales - sys;
+    const gap = act - sys;
     const acc = slocAccuracy === 'TIDAK SESUAI SLOC' ? 'TIDAK SESUAI SLOC' : 'SESUAI SLOC';
     const label = validationLabel === 'TIDAK ADA LABEL' ? 'TIDAK ADA LABEL' : 'ADA LABEL';
     const ts = timestampWIB();
@@ -233,8 +233,8 @@ const fungsi = {
         await s.panggil(`/values/${s.range(srcTab, `A${updatedRow}:B${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
           values: [[email, ts]]
         });
-        await s.panggil(`/values/${s.range(srcTab, `I${updatedRow}:M${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
-          values: [[act, sales, gap, acc, label]]
+        await s.panggil(`/values/${s.range(srcTab, `G${updatedRow}:M${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
+          values: [[bad, ldp, act, sales, gap, acc, label]]
         });
         const srcSheetId = s.cariId(SOURCE_TAB);
         if (srcSheetId !== undefined) {
