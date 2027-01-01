@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 const TARGET_SHEET_ID = '1CGIb5vjOnmMnU_Br_nUYlEmbDtQjeKHV8eX1szn92PA';
 const SOURCE_TAB = 'DCC V2 SK';
 const RESULT_TAB = 'DCC INPUT';
+const PROJECT_TAB = 'Project MTG';
 
 let { GOOGLE_EMAIL, GOOGLE_PRIVATE_KEY } = process.env;
 const mentah = (GOOGLE_PRIVATE_KEY || '').trim();
@@ -95,6 +96,70 @@ function timestampWIB() {
 }
 
 const fungsi = {
+  // Project MTG: A PIC, B TIMESTAMP, C DARI RAK, D SKU, E PRODUCT NAME, F QTY, G CATEGORY, H KE RAK, I STATUS, J Notes
+  async getProject() {
+    const s = await sheets();
+    const tab = s.cari(PROJECT_TAB);
+    if (!tab) throw new Error(`Tab "${PROJECT_TAB}" tidak ditemukan.`);
+    const raw = (await s.panggil(`/values/${s.range(tab, 'A2:J')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+    const teks = v => String(v ?? '').trim();
+    const tasks = raw
+      .map((r, i) => ({
+        row: i + 2,
+        pic: teks(r[0]),
+        timestamp: teks(r[1]),
+        dariRak: teks(r[2]).toUpperCase(),
+        sku: teks(r[3]),
+        name: teks(r[4]),
+        qty: Number(r[5]) || 0,
+        category: teks(r[6]),
+        keRak: teks(r[7]).toUpperCase(),
+        status: teks(r[8]).toUpperCase(),
+        notes: teks(r[9])
+      }))
+      .filter(t => t.sku);
+    return { tasks };
+  },
+
+  async submitProject({ pic, row, sku, dariRak, keRak, status, notes }) {
+    const nama = String(pic ?? '').trim().replace(/\s+/g, ' ').slice(0, 50);
+    if (!nama) throw new Error('Nama PIC wajib diisi.');
+    const skuClean = String(sku ?? '').trim();
+    const dari = String(dariRak ?? '').trim().toUpperCase();
+    const ke = String(keRak ?? '').trim().toUpperCase();
+    const st = status === 'KENDALA' ? 'KENDALA' : 'DONE';
+    const catatan = String(notes ?? '').trim();
+    if (!skuClean || !ke) throw new Error('SKU dan Ke Rak wajib diisi.');
+    if (st === 'KENDALA' && !catatan) throw new Error('Isi Notes untuk menjelaskan kendalanya.');
+
+    const s = await sheets();
+    const tab = s.cari(PROJECT_TAB);
+    if (!tab) throw new Error(`Tab "${PROJECT_TAB}" tidak ditemukan.`);
+    const raw = (await s.panggil(`/values/${s.range(tab, 'C2:D')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+    const cocok = r => r && String(r[0] ?? '').trim().toUpperCase() === dari && String(r[1] ?? '').trim() === skuClean;
+    // Pakai nomor baris dari daftar; kalau sheet sudah bergeser, cari ulang berdasarkan rak + SKU
+    let i = Number(row) - 2;
+    if (!cocok(raw[i])) i = raw.findIndex(cocok);
+    if (i < 0) throw new Error('Task tidak ditemukan di sheet. Muat ulang daftar.');
+    const baris = i + 2;
+    const ts = timestampWIB();
+
+    await s.panggil(`/values/${s.range(tab, `A${baris}:B${baris}`)}?valueInputOption=RAW`, 'PUT', { values: [[nama, ts]] });
+    await s.panggil(`/values/${s.range(tab, `H${baris}:J${baris}`)}?valueInputOption=RAW`, 'PUT', { values: [[ke, st, catatan]] });
+
+    const ok = st === 'DONE';
+    await s.panggil(':batchUpdate', 'POST', { requests: [{ repeatCell: {
+      range: { sheetId: s.cariId(PROJECT_TAB), startRowIndex: baris - 1, endRowIndex: baris, startColumnIndex: 8, endColumnIndex: 9 },
+      cell: { userEnteredFormat: {
+        backgroundColor: ok ? { red: 0.73, green: 0.97, blue: 0.82 } : { red: 1, green: 0.8, blue: 0.83 },
+        textFormat: { bold: true }
+      } },
+      fields: 'userEnteredFormat(backgroundColor,textFormat)'
+    } }] });
+
+    return { pic: nama, timestamp: ts, row: baris, status: st };
+  },
+
   async getTasks() {
     const s = await sheets();
     const tab = s.cari(SOURCE_TAB);
@@ -154,10 +219,8 @@ const fungsi = {
   },
 
   async submitDcc({ pic, sku, name, sloc, systemAvailable, actualQty, salesQty, badQty, ldpQty, slocAccuracy, validationLabel }) {
-    const email = String(pic ?? '').trim().toLowerCase();
-    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
-      throw new Error('PIC harus menggunakan alamat Gmail yang valid (@gmail.com).');
-    }
+    const nama = String(pic ?? '').trim().replace(/\s+/g, ' ').slice(0, 50);
+    if (!nama) throw new Error('Nama PIC wajib diisi.');
     const skuClean = String(sku ?? '').trim();
     const slocClean = String(sloc ?? '').trim().toUpperCase();
     if (!skuClean || !slocClean) throw new Error('SKU dan SLOC wajib diisi.');
@@ -190,7 +253,7 @@ const fungsi = {
       'Validation Label'
     ]);
 
-    const row = [email, ts, skuClean, String(name ?? '').trim(), slocClean, sys, bad, ldp, act, sales, gap, acc, label];
+    const row = [nama, ts, skuClean, String(name ?? '').trim(), slocClean, sys, bad, ldp, act, sales, gap, acc, label];
     const appendRes = await s.panggil(`/values/${s.range(RESULT_TAB, 'A:M')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', {
       values: [row]
     });
@@ -231,7 +294,7 @@ const fungsi = {
       if (idx >= 0) {
         updatedRow = idx + 2;
         await s.panggil(`/values/${s.range(srcTab, `A${updatedRow}:B${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
-          values: [[email, ts]]
+          values: [[nama, ts]]
         });
         await s.panggil(`/values/${s.range(srcTab, `G${updatedRow}:M${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
           values: [[bad, ldp, act, sales, gap, acc, label]]
@@ -250,7 +313,7 @@ const fungsi = {
       await s.panggil(':batchUpdate', 'POST', { requests: colorRequests });
     }
 
-    return { timestamp: ts, pic: email, sku: skuClean, sloc: slocClean, actualQty: act, salesQty: sales, selisih: gap, acc, label, updatedRow };
+    return { timestamp: ts, pic: nama, sku: skuClean, sloc: slocClean, actualQty: act, salesQty: sales, selisih: gap, acc, label, updatedRow };
   }
 };
 
