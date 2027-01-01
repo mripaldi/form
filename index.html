@@ -230,9 +230,12 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
           </div>
           <div class="row2">
             <div class="field"><label>Sales</label><input id="fsales" type="number" min="0" value="0"></div>
-            <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
+            <div class="field"><label>Gap (Otomatis: Actual - Available)</label><input id="fgap" type="number" readonly value="0"></div>
           </div>
-          <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
+          <div class="row2">
+            <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
+            <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
+          </div>
           <div class="row2">
             <div class="field">
               <label>Sloc Accuracy *</label>
@@ -422,6 +425,7 @@ function openForm(task) {
   $('fsys').value = task.available;
   $('fact').value = '';
   $('fsales').value = 0;
+  $('fgap').value = '';
   $('fbad').value = task.badQty || 0;
   $('fldp').value = task.ldpQty || 0;
   $('fslocacc').value = 'SESUAI SLOC';
@@ -472,6 +476,12 @@ $('grid').onclick = e => {
   if (!c) return;
   openForm(TASKS[Number(c.dataset.idx)]);
 };
+function updateGap() {
+  const act = $('fact').value === '' ? NaN : Number($('fact').value);
+  const sys = Number($('fsys').value) || 0;
+  $('fgap').value = Number.isFinite(act) ? act - sys : '';
+}
+$('fact').oninput = updateGap;
 $('fback').onclick = () => switchView('task');
 function updateSelectColors() {
   $('fslocacc').className = $('fslocacc').value === 'SESUAI SLOC' ? 'sel-ok' : 'sel-err';
