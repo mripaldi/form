@@ -121,15 +121,14 @@ const fungsi = {
     return { tasks };
   },
 
-  async submitProject({ pic, row, sku, dariRak, keRak, status, notes }) {
+  async submitProject({ pic, row, sku, dariRak, status, notes }) {
     const nama = String(pic ?? '').trim().replace(/\s+/g, ' ').slice(0, 50);
     if (!nama) throw new Error('Nama PIC wajib diisi.');
     const skuClean = String(sku ?? '').trim();
     const dari = String(dariRak ?? '').trim().toUpperCase();
-    const ke = String(keRak ?? '').trim().toUpperCase();
     const st = status === 'KENDALA' ? 'KENDALA' : 'DONE';
     const catatan = String(notes ?? '').trim();
-    if (!skuClean || !ke) throw new Error('SKU dan Ke Rak wajib diisi.');
+    if (!skuClean) throw new Error('SKU wajib diisi.');
     if (st === 'KENDALA' && !catatan) throw new Error('Isi Notes untuk menjelaskan kendalanya.');
 
     const s = await sheets();
@@ -145,7 +144,7 @@ const fungsi = {
     const ts = timestampWIB();
 
     await s.panggil(`/values/${s.range(tab, `A${baris}:B${baris}`)}?valueInputOption=RAW`, 'PUT', { values: [[nama, ts]] });
-    await s.panggil(`/values/${s.range(tab, `H${baris}:J${baris}`)}?valueInputOption=RAW`, 'PUT', { values: [[ke, st, catatan]] });
+    await s.panggil(`/values/${s.range(tab, `I${baris}:J${baris}`)}?valueInputOption=RAW`, 'PUT', { values: [[st, catatan]] });
 
     const ok = st === 'DONE';
     await s.panggil(':batchUpdate', 'POST', { requests: [{ repeatCell: {
