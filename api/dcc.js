@@ -98,18 +98,32 @@ const fungsi = {
     const s = await sheets();
     const tab = s.cari(SOURCE_TAB);
     if (!tab) throw new Error(`Tab "${SOURCE_TAB}" tidak ditemukan.`);
-    const raw = (await s.panggil(`/values/${s.range(tab, 'C2:H')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
-    const tasks = raw
-      .filter(r => r && String(r[0] ?? '').trim() !== '')
-      .map((r, idx) => ({
-        row: idx + 2,
-        sku: String(r[0] ?? '').trim(),
-        name: String(r[1] ?? '').trim(),
-        sloc: String(r[2] ?? '').trim().toUpperCase(),
-        available: Number(r[3]) || 0,
-        badQty: Number(r[4]) || 0,
-        ldpQty: Number(r[5]) || 0
-      }));
+
+    let dccStatus = 'TANPA_KONTROL';
+    const ctrlTab = s.cari('DCC CONTROL');
+    if (ctrlTab) {
+      const ctrlRaw = (await s.panggil(`/values/${s.range(ctrlTab, 'A2:F')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+      const ctrlRows = ctrlRaw.filter(r => r && String(r[0] ?? '').trim() !== '');
+      if (ctrlRows.length) {
+        dccStatus = String(ctrlRows[ctrlRows.length - 1][5] ?? '').trim().toUpperCase() || 'KOSONG';
+      }
+    }
+
+    let tasks = [];
+    if (dccStatus !== 'BACKUP' && dccStatus !== 'SELESAI') {
+      const raw = (await s.panggil(`/values/${s.range(tab, 'C2:H')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+      tasks = raw
+        .filter(r => r && String(r[0] ?? '').trim() !== '')
+        .map((r, idx) => ({
+          row: idx + 2,
+          sku: String(r[0] ?? '').trim(),
+          name: String(r[1] ?? '').trim(),
+          sloc: String(r[2] ?? '').trim().toUpperCase(),
+          available: Number(r[3]) || 0,
+          badQty: Number(r[4]) || 0,
+          ldpQty: Number(r[5]) || 0
+        }));
+    }
 
     let riwayat = [];
     const resTab = s.cari(RESULT_TAB);
@@ -133,7 +147,7 @@ const fungsi = {
         .reverse();
     }
 
-    return { tasks, riwayat };
+    return { tasks, riwayat, dccStatus };
   },
 
   async submitDcc({ pic, sku, name, sloc, systemAvailable, actualQty, badQty, ldpQty, catatan }) {
