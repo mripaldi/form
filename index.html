@@ -163,7 +163,7 @@ body{
 .bnav{
   position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
   width:min(540px,calc(100vw - 24px));z-index:30;
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
   padding:8px;border-radius:24px;
   background:rgba(13,21,46,.88);border:1px solid var(--line);
   backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(0,0,0,.55);
@@ -196,18 +196,18 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
     </div>
 
     <div class="pic-bar">
-      <span>PIC Gmail: <b id="picshow">Belum diatur</b></span>
-      <button id="picbtn" type="button">Ganti Gmail</button>
+      <span>PIC: <b id="picshow">Belum diatur</b></span>
+      <button id="picbtn" type="button">Ganti Nama</button>
     </div>
 
     <!-- VIEW: HOME -->
     <section id="v-home" class="hide">
       <div class="stats" id="homestats"></div>
       <div class="panel">
-        <h3 style="margin:0 0 8px;font-size:15px">Ringkasan Task DCC V2 SK</h3>
-        <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.6">
+        <h3 id="hometitle" style="margin:0 0 8px;font-size:15px">Ringkasan Task DCC V2 SK</h3>
+        <p id="homedesc" style="margin:0;font-size:12px;color:var(--muted);line-height:1.6">
           • Sumber data otomatis diambil dari tab <b>DCC V2 SK</b>.<br>
-          • Kolom <b>PIC</b> otomatis terisi alamat Gmail Anda.<br>
+          • Kolom <b>PIC</b> otomatis terisi nama Anda.<br>
           • Kolom <b>Timestamp</b> otomatis terisi tanggal &amp; waktu WIB saat submit.
         </p>
         <button class="btn" style="margin-top:14px" id="btnMulai">Buka Daftar Task DCC</button>
@@ -230,7 +230,7 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
 
     <!-- VIEW: FORM INPUT -->
     <section id="v-form" class="hide">
-      <div class="panel">
+      <div class="panel" id="skpanel">
         <h3 style="margin:0 0 12px;font-size:15px">Form Input DCC</h3>
         <form id="dccform">
           <div class="row2">
@@ -280,31 +280,39 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
           <p id="fmsg" class="msg"></p>
         </form>
       </div>
+      <div class="panel hide" id="mtgpanel">
+        <h3 style="margin:0 0 12px;font-size:15px">Form Project MTG</h3>
+        <form id="mtgform">
+          <div class="row2"><div class="field"><label>PIC (Otomatis)</label><input id="mpic" readonly></div><div class="field"><label>Timestamp (Otomatis)</label><input id="mtime" readonly></div></div>
+          <div class="field"><label>SKU</label><div class="sku-row"><input id="msku" readonly><button id="copyMtgBtn" class="copy-btn" type="button">Salin</button></div></div>
+          <div class="field"><label>Product Name</label><input id="mname" readonly></div>
+          <div class="row2"><div class="field"><label>Qty</label><input id="mqty" readonly></div><div class="field"><label>Category</label><input id="mcat" readonly></div></div>
+          <div class="row2"><div class="field"><label>Dari Rak</label><input id="mdari" readonly></div><div class="field"><label>Ke Rak *</label><input id="mke" required></div></div>
+          <div class="field"><label>Status *</label><div class="opt-list" id="mstatus">
+            <button type="button" class="opt-btn" data-val="DONE">DONE</button>
+            <button type="button" class="opt-btn" data-val="KENDALA">KENDALA</button>
+          </div></div>
+          <div class="field"><label>Notes (wajib jika kendala)</label><textarea id="mnotes" rows="3"></textarea></div>
+          <div class="sticky-submit"><button class="btn" id="msubmit" type="submit">SIMPAN</button></div>
+          <p id="mmsg" class="msg"></p>
+        </form>
+      </div>
     </section>
 
-    <!-- VIEW: RIWAYAT -->
-    <section id="v-hist" class="hide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <b style="font-size:14px">Riwayat Input DCC</b>
-        <button id="reloadBtn" class="pill" type="button">Muat ulang</button>
-      </div>
-      <div id="histlist"></div>
-    </section>
   </div>
 </div>
 
 <nav class="bnav" id="bnav">
   <button data-v="home"><i>🏠</i>Home</button>
-  <button data-v="task" class="aktif"><i>📋</i>Task</button>
-  <button data-v="form"><i>✍️</i>Form</button>
-  <button data-v="hist"><i>🕒</i>Riwayat</button>
+  <button data-mode="sk" class="aktif"><i>📋</i>DCC V2 SK</button>
+  <button data-mode="mtg"><i>📦</i>Project MTG</button>
 </nav>
 
 <dialog id="picdlg">
-  <h3 style="margin:0 0 8px">Setel Gmail PIC</h3>
-  <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">Alamat Gmail ini akan otomatis mengisi kolom PIC setiap kali Anda input DCC.</p>
-  <div class="field"><label>Alamat Gmail</label><input id="picinput" type="email" placeholder="nama@gmail.com"></div>
-  <button class="btn" id="picsave" type="button">Simpan Gmail</button>
+  <h3 style="margin:0 0 8px">Setel Nama PIC</h3>
+  <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">Nama ini otomatis mengisi kolom PIC setiap kali Anda menyimpan input.</p>
+  <div class="field"><label>Nama</label><input id="picinput" type="text" maxlength="50" autocomplete="name" placeholder="Masukkan nama Anda"></div>
+  <button class="btn" id="picsave" type="button">Simpan Nama</button>
 </dialog>
 
 <script>
@@ -321,10 +329,10 @@ let SLOC_ACC = 'SESUAI SLOC';
 let VAL_LABEL = 'ADA LABEL';
 
 function getPic() {
-  return (localStorage.getItem('dcc_pic_gmail') || '').trim().toLowerCase();
+  return (localStorage.getItem('dcc_pic_nama') || '').trim();
 }
-function setPic(email) {
-  localStorage.setItem('dcc_pic_gmail', email.trim().toLowerCase());
+function setPic(nama) {
+  localStorage.setItem('dcc_pic_nama', nama.trim());
   renderPic();
 }
 function renderPic() {
@@ -362,11 +370,11 @@ function nowWibText() {
 
 function switchView(v) {
   VIEW = v;
-  ['home', 'task', 'form', 'hist'].forEach(k => {
+  ['home', 'task', 'form'].forEach(k => {
     $('v-' + k).classList.toggle('hide', k !== v);
   });
-  $('bnav').querySelectorAll('button').forEach(b => b.classList.toggle('aktif', b.dataset.v === v));
-  if (v === 'form') $('ftime').value = nowWibText() + ' (otomatis server)';
+  $('bnav').querySelectorAll('button').forEach(b => b.classList.toggle('aktif', v === 'home' ? b.dataset.v === 'home' : b.dataset.mode === MODE));
+  if (v === 'form') $('ftime').value = $('mtime').value = nowWibText() + ' (otomatis server)';
 }
 
 function statusMap() {
@@ -379,6 +387,7 @@ function statusMap() {
 }
 
 function renderAll() {
+  if (MODE === 'mtg') return renderMtg();
   const doneByKey = statusMap();
   const doneCount = TASKS.filter(t => doneByKey.has(t.sku + '|' + t.sloc)).length;
   $('subhdr').textContent = `${TASKS.length} task aktif · ${doneCount} sudah diinput`;
@@ -416,26 +425,10 @@ function renderAll() {
             </div>
             <div class="card-sku">SKU ${esc(t.sku)} · Sys ${t.available}</div>
             <div class="card-name">${esc(t.name)}</div>
-            <div class="card-foot">${lt}${rec ? ' · PIC: ' + esc(rec.pic.split('@')[0]) : ''}</div>
+            <div class="card-foot">${lt}${rec ? ' · PIC: ' + esc(rec.pic) : ''}</div>
           </div>`;
       }).join('')
     : `<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px">${TASKS.length ? 'Tidak ada task yang cocok.' : 'Tab DCC V2 SK kosong / sudah di-backup.'}</p>`;
-
-  $('histlist').innerHTML = RIWAYAT.length
-    ? RIWAYAT.slice(0, 100).map(r => `
-        <div class="hist-item">
-          <div class="top">
-            <span>${esc(r.sloc)} · ${esc(r.sku)}</span>
-            <span class="badge ${r.selisih === 0 ? 'b-ok' : 'b-err'}">${r.selisih === 0 ? 'Sesuai' : 'Selisih ' + (r.selisih > 0 ? '+' : '') + r.selisih}</span>
-          </div>
-          <div>${esc(r.name)}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
-            <span class="badge ${r.accuracy === 'SESUAI SLOC' ? 'b-ok' : 'b-err'}">${esc(r.accuracy || '-')}</span>
-            <span class="badge ${r.validationLabel === 'ADA LABEL' ? 'b-ok' : 'b-err'}">${esc(r.validationLabel || '-')}</span>
-          </div>
-          <div class="sub">Actual: ${r.actualQty} · Sales: ${r.salesQty || 0} (Sys: ${r.systemAvailable}) · PIC: ${esc(r.pic)} · ${esc(r.timestamp)}</div>
-        </div>`).join('')
-    : '<p style="text-align:center;color:var(--muted);font-size:13px">Belum ada riwayat input.</p>';
 }
 
 function openForm(task) {
@@ -466,8 +459,13 @@ function openForm(task) {
 }
 
 async function loadData() {
-  $('subhdr').textContent = 'Memuat data dari tab DCC V2 SK...';
+  $('subhdr').textContent = 'Memuat data...';
   try {
+    if (MODE === 'mtg') {
+      MTG = (await api('getProject')).tasks || [];
+      renderAll();
+      return;
+    }
     const res = await api('getTasks');
     TASKS = res.tasks || [];
     RIWAYAT = res.riwayat || [];
@@ -495,16 +493,17 @@ $('copySkuBtn').onclick = async () => {
   }, 1500);
 };
 $('picsave').onclick = () => {
-  const email = $('picinput').value.trim().toLowerCase();
-  if (!/^[^\s@]+@gmail\.com$/i.test(email)) return alert('Masukkan alamat Gmail yang valid (@gmail.com).');
-  setPic(email);
+  const nama = $('picinput').value.trim().replace(/\s+/g, ' ');
+  if (!nama) return alert('Masukkan nama Anda.');
+  setPic(nama);
   $('picdlg').close();
 };
 $('bnav').onclick = e => {
-  const b = e.target.closest('[data-v]');
+  const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.v === 'form' && !SELECTED && TASKS.length) openForm(TASKS[0]);
-  else switchView(b.dataset.v);
+  if (b.dataset.v === 'home') switchView('home');
+  else if (b.dataset.mode !== MODE) setMode(b.dataset.mode);
+  else switchView('task');
 };
 $('btnMulai').onclick = () => switchView('task');
 $('pills').onclick = e => {
@@ -523,7 +522,9 @@ $('q').oninput = renderAll;
 $('grid').onclick = e => {
   const c = e.target.closest('[data-idx]');
   if (!c) return;
-  openForm(TASKS[Number(c.dataset.idx)]);
+  const i = Number(c.dataset.idx);
+  if (MODE === 'mtg') openMtg(MTG[i]);
+  else openForm(TASKS[i]);
 };
 function updateGap() {
   const act = $('fact').value === '' ? NaN : Number($('fact').value);
@@ -550,7 +551,6 @@ $('flabel').onclick = e => {
   VAL_LABEL = b.dataset.val;
   setOpt('flabel', VAL_LABEL, 'ADA LABEL');
 };
-$('reloadBtn').onclick = loadData;
 $('refreshTaskBtn').onclick = loadData;
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && VIEW !== 'form') loadData();
@@ -586,6 +586,108 @@ $('dccform').onsubmit = async e => {
     $('fmsg').textContent = 'Gagal: ' + err.message;
   } finally {
     $('fsubmit').disabled = false;
+  }
+};
+
+let MODE = 'sk';
+let MTG = [];
+let MTG_SEL = null;
+let MTG_STATUS = 'DONE';
+const HOME_SK = { title: $('hometitle').textContent, desc: $('homedesc').innerHTML };
+
+const badgeMtg = t => t.status === 'DONE' ? ['done', 'b-ok', 'Done']
+  : t.status === 'KENDALA' ? ['diff', 'b-err', 'Kendala'] : ['', 'b-wait', 'Belum'];
+
+function renderMtg() {
+  const done = MTG.filter(t => t.status).length;
+  $('subhdr').textContent = `${MTG.length} task pindah rak · ${done} sudah diinput`;
+  $('homestats').innerHTML = `
+    <div class="stat"><b>${MTG.length}</b><span>Total Task</span></div>
+    <div class="stat"><b style="color:var(--green)">${done}</b><span>Sudah Input</span></div>
+    <div class="stat"><b style="color:var(--amber)">${MTG.length - done}</b><span>Belum Input</span></div>`;
+
+  const q = $('q').value.trim().toLowerCase();
+  const list = MTG.filter(t => {
+    if (FILTER === 'wait' && t.status) return false;
+    if (FILTER === 'done' && !t.status) return false;
+    return !q || [t.sku, t.name, t.dariRak, t.keRak].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => a.dariRak.localeCompare(b.dariRak, undefined, { numeric: true }) * (SORT_SLOC === 'asc' ? 1 : -1));
+
+  $('grid').innerHTML = list.length ? list.map(t => {
+    const [cls, b, txt] = badgeMtg(t);
+    return `
+      <div class="card ${cls}" data-idx="${MTG.indexOf(t)}">
+        <div class="card-top"><span class="card-sloc">${esc(t.dariRak)}</span><span class="badge ${b}">${txt}</span></div>
+        <div class="card-sku">SKU ${esc(t.sku)} · Qty ${t.qty}</div>
+        <div class="card-name">${esc(t.name)}</div>
+        <div class="card-foot">Ke ${esc(t.keRak)}${t.pic ? ' · PIC: ' + esc(t.pic) : ''}</div>
+      </div>`;
+  }).join('') : `<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px">${MTG.length ? 'Tidak ada task yang cocok.' : 'Tab Project MTG kosong.'}</p>`;
+}
+
+function openMtg(t) {
+  if (!getPic()) return bukaPicDialog();
+  MTG_SEL = t;
+  const isi = { mpic: getPic(), msku: t.sku, mname: t.name, mqty: t.qty, mcat: t.category, mdari: t.dariRak, mke: t.keRak, mnotes: t.notes };
+  Object.entries(isi).forEach(([id, v]) => { $(id).value = v; });
+  MTG_STATUS = t.status === 'KENDALA' ? 'KENDALA' : 'DONE';
+  setOpt('mstatus', MTG_STATUS, 'DONE');
+  $('mmsg').textContent = '';
+  switchView('form');
+}
+
+function setMode(m) {
+  MODE = m;
+  SELECTED = MTG_SEL = null;
+  const mtg = m === 'mtg';
+  document.querySelector('.hdr h1').textContent = mtg ? 'Project MTG' : 'DCC V2 SK';
+  $('skpanel').classList.toggle('hide', mtg);
+  $('mtgpanel').classList.toggle('hide', !mtg);
+  $('hometitle').textContent = mtg ? 'Ringkasan Task Project MTG' : HOME_SK.title;
+  $('homedesc').innerHTML = mtg ? 'Daftar pindah rak diambil dari tab <b>Project MTG</b>. PIC dan Timestamp (WIB) terisi otomatis saat disimpan.' : HOME_SK.desc;
+  $('q').value = '';
+  $('grid').innerHTML = $('homestats').innerHTML = '';
+  switchView('task');
+  loadData();
+}
+
+$('mstatus').onclick = e => {
+  const b = e.target.closest('.opt-btn');
+  if (!b) return;
+  MTG_STATUS = b.dataset.val;
+  setOpt('mstatus', MTG_STATUS, 'DONE');
+};
+$('copyMtgBtn').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('msku').value);
+  } catch {
+    $('msku').select();
+    document.execCommand('copy');
+  }
+  $('copyMtgBtn').textContent = '✓ Tersalin';
+  setTimeout(() => { $('copyMtgBtn').textContent = 'Salin'; }, 1500);
+};
+$('mtgform').onsubmit = async e => {
+  e.preventDefault();
+  const pic = getPic();
+  if (!pic) return bukaPicDialog();
+  if (!MTG_SEL) return;
+  $('msubmit').disabled = true;
+  $('mmsg').className = 'msg';
+  $('mmsg').textContent = 'Menyimpan ke spreadsheet...';
+  try {
+    await api('submitProject', {
+      pic, row: MTG_SEL.row, sku: MTG_SEL.sku, dariRak: MTG_SEL.dariRak,
+      keRak: $('mke').value, status: MTG_STATUS, notes: $('mnotes').value
+    });
+    MTG_SEL = null;
+    await loadData();
+    switchView('task');
+  } catch (err) {
+    $('mmsg').className = 'msg err';
+    $('mmsg').textContent = 'Gagal: ' + err.message;
+  } finally {
+    $('msubmit').disabled = false;
   }
 };
 
