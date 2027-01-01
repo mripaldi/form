@@ -1,7 +1,0 @@
-{
-  "name": "dcc-v2-sk-form",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "description": "Web Form Input DCC dengan sumber data tab DCC V2 SK"
-}
