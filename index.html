@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DCC HUB MENTENG</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060b19;
+  --bg2:#0d1631;
+  --card:rgba(17,27,56,.78);
+  --card-hover:rgba(24,38,77,.92);
+  --line:rgba(114,145,224,.18);
+  --cyan:#22d3ee;
+  --cyan-soft:rgba(34,211,238,.14);
+  --green:#34d399;
+  --green-soft:rgba(52,211,153,.16);
+  --red:#fb7185;
+  --red-soft:rgba(251,113,133,.16);
+  --amber:#fbbf24;
+  --text:#f1f5ff;
+  --muted:#8b9bc4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  min-height:100dvh;
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(600px 400px at 50% -80px, rgba(34,211,238,.16), transparent 70%),
+    radial-gradient(500px 400px at 90% 20%, rgba(59,130,246,.12), transparent 70%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  padding:16px 14px 104px;
+}
+.app{max-width:680px;margin:0 auto}
+.shell{
+  background:rgba(12,20,44,.72);
+  border:1px solid var(--line);
+  border-radius:28px;
+  padding:18px 16px;
+  backdrop-filter:blur(18px);
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.hdr{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.logo{
+  width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(59,130,246,.22));
+  border:1px solid rgba(34,211,238,.35);
+}
+.hdr h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.02em}
+.hdr p{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.4}
+.pic-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;border-radius:14px;margin-bottom:14px;
+  background:rgba(10,16,36,.8);border:1px solid var(--line);font-size:12px;
+}
+.pic-bar b{color:var(--cyan);word-break:break-all}
+.pic-bar button{
+  padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--text);font:inherit;font-size:11px;cursor:pointer;
+}
+.search-wrap{position:relative;margin-bottom:12px}
+.search{
+  width:100%;padding:13px 16px;border-radius:16px;
+  background:rgba(9,15,34,.85);border:1px solid var(--line);
+  color:var(--text);font:inherit;font-size:13px;outline:none;
+}
+.search:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{
+  flex:0 0 auto;padding:7px 14px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(14,22,48,.75);
+  color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  transition:.15s ease;
+}
+.pill.aktif{background:var(--cyan-soft);border-color:var(--cyan);color:#e0fbff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:420px){.grid{grid-template-columns:1fr}}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:13px;cursor:pointer;transition:.18s ease;display:flex;flex-direction:column;gap:6px;
+}
+.card:hover{background:var(--card-hover);transform:translateY(-1px);border-color:rgba(34,211,238,.45)}
+.card.done{border-color:rgba(52,211,153,.4)}
+.card.diff{border-color:rgba(251,113,133,.55)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.card-sloc{font-size:14px;font-weight:800;letter-spacing:.01em}
+.badge{
+  padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.b-wait{background:rgba(139,155,196,.16);color:#cbd5f5}
+.b-ok{background:var(--green-soft);color:var(--green)}
+.b-err{background:var(--red-soft);color:var(--red)}
+.card-sku{font-size:12px;color:var(--muted);font-weight:600}
+.card-name{
+  font-size:12px;color:#dce4ff;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card-foot{font-size:11px;color:var(--cyan);font-weight:600;margin-top:auto;padding-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{
+  background:rgba(10,16,36,.75);border:1px solid var(--line);border-radius:16px;
+  padding:12px 10px;text-align:center;
+}
+.stat b{display:block;font-size:20px;color:var(--cyan);font-weight:800}
+.stat span{font-size:11px;color:var(--muted)}
+.panel{
+  background:rgba(10,16,36,.75);border:1px solid var(--line);border-radius:18px;
+  padding:14px;margin-bottom:12px;
+}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+.field input,.field textarea{
+  width:100%;padding:11px 13px;border-radius:12px;
+  background:rgba(6,11,25,.9);border:1px solid var(--line);
+  color:var(--text);font:inherit;font-size:13px;outline:none;
+}
+.field input[readonly]{opacity:.72;cursor:not-allowed}
+.field input:focus,.field textarea:focus{border-color:var(--cyan)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{
+  width:100%;padding:13px;border-radius:14px;border:0;cursor:pointer;
+  font:inherit;font-size:14px;font-weight:700;
+  background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#04101d;
+}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{
+  background:transparent;color:var(--text);border:1px solid var(--line);margin-top:8px;
+}
+.msg{margin:10px 0 0;font-size:12px;text-align:center;line-height:1.4}
+.msg.ok{color:var(--green)}.msg.err{color:var(--red)}
+.hist-item{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:12px;margin-bottom:8px;font-size:12px;
+}
+.hist-item .top{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:4px}
+.hist-item .sub{color:var(--muted);font-size:11px}
+.bnav{
+  position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
+  width:min(540px,calc(100vw - 24px));z-index:30;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  padding:8px;border-radius:24px;
+  background:rgba(13,21,46,.88);border:1px solid var(--line);
+  backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(0,0,0,.55);
+}
+.bnav button{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 4px;border-radius:16px;border:0;background:transparent;
+  color:var(--muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer;
+}
+.bnav button.aktif{background:var(--cyan-soft);color:#e0fbff}
+.bnav i{font-style:normal;font-size:18px;line-height:1}
+.hide{display:none!important}
+dialog{
+  width:min(420px,92vw);border-radius:20px;padding:18px;
+  background:#0f1938;color:var(--text);border:1px solid var(--line);
+}
+dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="shell">
+    <div class="hdr">
+      <div class="logo">📋</div>
+      <div>
+        <h1>DCC V2 SK</h1>
+        <p id="subhdr">Memuat daftar task dari spreadsheet...</p>
+      </div>
+    </div>
+
+    <div class="pic-bar">
+      <span>PIC Gmail: <b id="picshow">Belum diatur</b></span>
+      <button id="picbtn" type="button">Ganti Gmail</button>
+    </div>
+
+    <!-- VIEW: HOME -->
+    <section id="v-home" class="hide">
+      <div class="stats" id="homestats"></div>
+      <div class="panel">
+        <h3 style="margin:0 0 8px;font-size:15px">Ringkasan Task DCC V2 SK</h3>
+        <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.6">
+          • Sumber data otomatis diambil dari tab <b>DCC V2 SK</b>.<br>
+          • Kolom <b>PIC</b> otomatis terisi alamat Gmail Anda.<br>
+          • Kolom <b>Timestamp</b> otomatis terisi tanggal &amp; waktu WIB saat submit.
+        </p>
+        <button class="btn" style="margin-top:14px" id="btnMulai">Buka Daftar Task DCC</button>
+      </div>
+    </section>
+
+    <!-- VIEW: TASK LIST -->
+    <section id="v-task">
+      <div class="search-wrap">
+        <input id="q" class="search" placeholder="Cari SKU, nama produk, atau SLOC...">
+      </div>
+      <div class="pills" id="pills">
+        <button class="pill aktif" data-f="all">Semua</button>
+        <button class="pill" data-f="L2">Lantai 2</button>
+        <button class="pill" data-f="L3">Lantai 3</button>
+        <button class="pill" data-f="wait">Belum Input</button>
+        <button class="pill" data-f="done">Sudah Input</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <!-- VIEW: FORM INPUT -->
+    <section id="v-form" class="hide">
+      <div class="panel">
+        <h3 style="margin:0 0 12px;font-size:15px">Form Input DCC</h3>
+        <form id="dccform">
+          <div class="row2">
+            <div class="field"><label>PIC (Otomatis)</label><input id="fpic" readonly></div>
+            <div class="field"><label>Timestamp (Otomatis)</label><input id="ftime" readonly></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>SKU</label><input id="fsku" readonly required></div>
+            <div class="field"><label>SLOC</label><input id="fsloc" readonly required></div>
+          </div>
+          <div class="field"><label>Product Name</label><input id="fname" readonly></div>
+          <div class="row2">
+            <div class="field"><label>Available (System)</label><input id="fsys" type="number" readonly></div>
+            <div class="field"><label>Qty Fisik *</label><input id="fact" type="number" min="0" required placeholder="Masukkan qty fisik"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Bad Qty</label><input id="fbad" type="number" min="0" value="0"></div>
+            <div class="field"><label>LDP Qty</label><input id="fldp" type="number" min="0" value="0"></div>
+          </div>
+          <div class="field"><label>Catatan (Opsional)</label><textarea id="fcat" rows="2" placeholder="Keterangan tambahan jika ada selisih..."></textarea></div>
+          <button class="btn" id="fsubmit" type="submit">Simpan ke Spreadsheet</button>
+          <button class="btn btn-ghost" id="fback" type="button">Kembali ke Daftar Task</button>
+          <p id="fmsg" class="msg"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW: RIWAYAT -->
+    <section id="v-hist" class="hide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b style="font-size:14px">Riwayat Input DCC</b>
+        <button id="reloadBtn" class="pill" type="button">Muat ulang</button>
+      </div>
+      <div id="histlist"></div>
+    </section>
+  </div>
+</div>
+
+<nav class="bnav" id="bnav">
+  <button data-v="home"><i>🏠</i>Home</button>
+  <button data-v="task" class="aktif"><i>📋</i>Task</button>
+  <button data-v="form"><i>✍️</i>Form</button>
+  <button data-v="hist"><i>🕒</i>Riwayat</button>
+</nav>
+
+<dialog id="picdlg">
+  <h3 style="margin:0 0 8px">Setel Gmail PIC</h3>
+  <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">Alamat Gmail ini akan otomatis mengisi kolom PIC setiap kali Anda input DCC.</p>
+  <div class="field"><label>Alamat Gmail</label><input id="picinput" type="email" placeholder="nama@gmail.com"></div>
+  <button class="btn" id="picsave" type="button">Simpan Gmail</button>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let TASKS = [];
+let RIWAYAT = [];
+let FILTER = 'all';
+let VIEW = 'task';
+let SELECTED = null;
+
+function getPic() {
+  return (localStorage.getItem('dcc_pic_gmail') || '').trim().toLowerCase();
+}
+function setPic(email) {
+  localStorage.setItem('dcc_pic_gmail', email.trim().toLowerCase());
+  renderPic();
+}
+function renderPic() {
+  const pic = getPic();
+  $('picshow').textContent = pic || 'Belum diatur';
+  $('fpic').value = pic;
+}
+function bukaPicDialog() {
+  $('picinput').value = getPic();
+  $('picdlg').showModal();
+}
+
+async function api(fn, payload = {}) {
+  const res = await fetch('/api/dcc', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fn, payload })
+  });
+  if (!(res.headers.get('content-type') || '').includes('octet-stream')) {
+    throw new Error('Server error ' + res.status);
+  }
+  const x = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  if (x.error) throw new Error(x.error);
+  return x.hasil;
+}
+
+function nowWibText() {
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  }).format(new Date());
+}
+
+function switchView(v) {
+  VIEW = v;
+  ['home', 'task', 'form', 'hist'].forEach(k => {
+    $('v-' + k).classList.toggle('hide', k !== v);
+  });
+  $('bnav').querySelectorAll('button').forEach(b => b.classList.toggle('aktif', b.dataset.v === v));
+  if (v === 'form') $('ftime').value = nowWibText() + ' (otomatis server)';
+}
+
+function statusMap() {
+  const m = new Map();
+  RIWAYAT.forEach(r => {
+    const k = r.sku + '|' + r.sloc;
+    if (!m.has(k)) m.set(k, r);
+  });
+  return m;
+}
+
+function renderAll() {
+  const doneByKey = statusMap();
+  const doneCount = TASKS.filter(t => doneByKey.has(t.sku + '|' + t.sloc)).length;
+  $('subhdr').textContent = `${TASKS.length} task aktif · ${doneCount} sudah diinput`;
+
+  $('homestats').innerHTML = `
+    <div class="stat"><b>${TASKS.length}</b><span>Total Task</span></div>
+    <div class="stat"><b style="color:var(--green)">${doneCount}</b><span>Sudah Input</span></div>
+    <div class="stat"><b style="color:var(--amber)">${Math.max(0, TASKS.length - doneCount)}</b><span>Belum Input</span></div>
+  `;
+
+  const q = $('q').value.trim().toLowerCase();
+  const list = TASKS.filter(t => {
+    const isDone = doneByKey.has(t.sku + '|' + t.sloc);
+    if (FILTER === 'L2' && !t.sloc.startsWith('L2-')) return false;
+    if (FILTER === 'L3' && !t.sloc.startsWith('L3-')) return false;
+    if (FILTER === 'wait' && isDone) return false;
+    if (FILTER === 'done' && !isDone) return false;
+    if (q && !(t.sku + ' ' + t.name + ' ' + t.sloc).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  $('grid').innerHTML = list.length
+    ? list.map(t => {
+        const rec = doneByKey.get(t.sku + '|' + t.sloc);
+        const cls = rec ? (rec.selisih === 0 ? 'done' : 'diff') : '';
+        const bCls = rec ? (rec.selisih === 0 ? 'b-ok' : 'b-err') : 'b-wait';
+        const bTxt = rec ? (rec.selisih === 0 ? 'Sesuai' : (rec.selisih > 0 ? '+' : '') + rec.selisih) : 'Belum';
+        const lt = t.sloc.startsWith('L2-') ? 'Lantai 2' : t.sloc.startsWith('L3-') ? 'Lantai 3' : 'Area';
+        return `
+          <div class="card ${cls}" data-idx="${TASKS.indexOf(t)}">
+            <div class="card-top">
+              <span class="card-sloc">${esc(t.sloc)}</span>
+              <span class="badge ${bCls}">${esc(bTxt)}</span>
+            </div>
+            <div class="card-sku">SKU ${esc(t.sku)} · Sys ${t.available}</div>
+            <div class="card-name">${esc(t.name)}</div>
+            <div class="card-foot">${lt}${rec ? ' · PIC: ' + esc(rec.pic.split('@')[0]) : ''}</div>
+          </div>`;
+      }).join('')
+    : '<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px">Tidak ada task yang cocok.</p>';
+
+  $('histlist').innerHTML = RIWAYAT.length
+    ? RIWAYAT.slice(0, 100).map(r => `
+        <div class="hist-item">
+          <div class="top">
+            <span>${esc(r.sloc)} · ${esc(r.sku)}</span>
+            <span class="badge ${r.selisih === 0 ? 'b-ok' : 'b-err'}">${r.selisih === 0 ? 'Sesuai' : 'Selisih ' + (r.selisih > 0 ? '+' : '') + r.selisih}</span>
+          </div>
+          <div>${esc(r.name)}</div>
+          <div class="sub">Fisik: ${r.actualQty} (Sys: ${r.systemAvailable}) · PIC: ${esc(r.pic)} · ${esc(r.timestamp)}</div>
+        </div>`).join('')
+    : '<p style="text-align:center;color:var(--muted);font-size:13px">Belum ada riwayat input.</p>';
+}
+
+function openForm(task) {
+  if (!getPic()) {
+    bukaPicDialog();
+    return;
+  }
+  SELECTED = task;
+  $('fpic').value = getPic();
+  $('ftime').value = nowWibText() + ' (otomatis server)';
+  $('fsku').value = task.sku;
+  $('fsloc').value = task.sloc;
+  $('fname').value = task.name;
+  $('fsys').value = task.available;
+  $('fact').value = '';
+  $('fbad').value = task.badQty || 0;
+  $('fldp').value = task.ldpQty || 0;
+  $('fcat').value = '';
+  $('fmsg').textContent = '';
+  $('fmsg').className = 'msg';
+  switchView('form');
+  $('fact').focus();
+}
+
+async function loadData() {
+  $('subhdr').textContent = 'Memuat data dari tab DCC V2 SK...';
+  try {
+    const res = await api('getTasks');
+    TASKS = res.tasks || [];
+    RIWAYAT = res.riwayat || [];
+    renderAll();
+  } catch (e) {
+    $('subhdr').textContent = 'Gagal memuat: ' + e.message;
+  }
+}
+
+$('picbtn').onclick = bukaPicDialog;
+$('picsave').onclick = () => {
+  const email = $('picinput').value.trim().toLowerCase();
+  if (!/^[^\s@]+@gmail\.com$/i.test(email)) return alert('Masukkan alamat Gmail yang valid (@gmail.com).');
+  setPic(email);
+  $('picdlg').close();
+};
+$('bnav').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (!b) return;
+  if (b.dataset.v === 'form' && !SELECTED && TASKS.length) openForm(TASKS[0]);
+  else switchView(b.dataset.v);
+};
+$('btnMulai').onclick = () => switchView('task');
+$('pills').onclick = e => {
+  const b = e.target.closest('[data-f]');
+  if (!b) return;
+  FILTER = b.dataset.f;
+  $('pills').querySelectorAll('.pill').forEach(p => p.classList.toggle('aktif', p === b));
+  renderAll();
+};
+$('q').oninput = renderAll;
+$('grid').onclick = e => {
+  const c = e.target.closest('[data-idx]');
+  if (!c) return;
+  openForm(TASKS[Number(c.dataset.idx)]);
+};
+$('fback').onclick = () => switchView('task');
+$('reloadBtn').onclick = loadData;
+
+$('dccform').onsubmit = async e => {
+  e.preventDefault();
+  const pic = getPic();
+  if (!pic) return bukaPicDialog();
+  $('fsubmit').disabled = true;
+  $('fmsg').className = 'msg';
+  $('fmsg').textContent = 'Menyimpan ke spreadsheet...';
+  try {
+    const res = await api('submitDcc', {
+      pic,
+      sku: $('fsku').value,
+      name: $('fname').value,
+      sloc: $('fsloc').value,
+      systemAvailable: $('fsys').value,
+      actualQty: $('fact').value,
+      badQty: $('fbad').value,
+      ldpQty: $('fldp').value,
+      catatan: $('fcat').value
+    });
+    $('fmsg').className = 'msg ok';
+    $('fmsg').textContent = `Tersimpan! PIC: ${res.pic} · ${res.timestamp}`;
+    await loadData();
+  } catch (err) {
+    $('fmsg').className = 'msg err';
+    $('fmsg').textContent = 'Gagal: ' + err.message;
+  } finally {
+    $('fsubmit').disabled = false;
+  }
+};
+
+renderPic();
+if (!getPic()) setTimeout(bukaPicDialog, 300);
+loadData();
+</script>
+</body>
+</html>
