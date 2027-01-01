@@ -66,8 +66,9 @@ async function sheets(sheetId = TARGET_SHEET_ID) {
   const meta = (await panggil('?fields=sheets.properties(title,sheetId)')).sheets.map(s => s.properties);
   const judul = meta.map(p => p.title);
   const cari = n => judul.find(t => t.trim().toLowerCase() === n.toLowerCase());
+  const cariId = n => (meta.find(p => p.title.trim().toLowerCase() === n.toLowerCase()) || {}).sheetId;
   const range = (t, a) => encodeURIComponent(`'${t}'${a ? '!' + a : ''}`);
-  return { panggil, cari, range };
+  return { panggil, cari, cariId, range };
 }
 
 async function pastikanTab(s, nama, header) {
@@ -128,21 +129,23 @@ const fungsi = {
     let riwayat = [];
     const resTab = s.cari(RESULT_TAB);
     if (resTab) {
-      const resRaw = (await s.panggil(`/values/${s.range(resTab, 'A2:K')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
+      const resRaw = (await s.panggil(`/values/${s.range(resTab, 'A2:M')}?valueRenderOption=UNFORMATTED_VALUE`)).values || [];
       riwayat = resRaw
         .filter(r => r && String(r[2] ?? '').trim() !== '')
         .map(r => ({
-          timestamp: String(r[0] ?? ''),
-          pic: String(r[1] ?? ''),
+          pic: String(r[0] ?? ''),
+          timestamp: String(r[1] ?? ''),
           sku: String(r[2] ?? '').trim(),
           name: String(r[3] ?? '').trim(),
           sloc: String(r[4] ?? '').trim().toUpperCase(),
           systemAvailable: Number(r[5]) || 0,
-          actualQty: Number(r[6]) || 0,
-          selisih: Number(r[7]) || 0,
-          badQty: Number(r[8]) || 0,
-          ldpQty: Number(r[9]) || 0,
-          catatan: String(r[10] ?? '')
+          badQty: Number(r[6]) || 0,
+          ldpQty: Number(r[7]) || 0,
+          actualQty: Number(r[8]) || 0,
+          salesQty: Number(r[9]) || 0,
+          selisih: Number(r[10]) || 0,
+          accuracy: String(r[11] ?? ''),
+          validationLabel: String(r[12] ?? '')
         }))
         .reverse();
     }
@@ -150,7 +153,7 @@ const fungsi = {
     return { tasks, riwayat, dccStatus };
   },
 
-  async submitDcc({ pic, sku, name, sloc, systemAvailable, actualQty, badQty, ldpQty, catatan }) {
+  async submitDcc({ pic, sku, name, sloc, systemAvailable, actualQty, salesQty, badQty, ldpQty, slocAccuracy, validationLabel }) {
     const email = String(pic ?? '').trim().toLowerCase();
     if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
       throw new Error('PIC harus menggunakan alamat Gmail yang valid (@gmail.com).');
@@ -161,33 +164,63 @@ const fungsi = {
 
     const sys = Number(systemAvailable) || 0;
     const act = Number(actualQty);
-    if (!Number.isFinite(act) || act < 0) throw new Error('Qty Fisik harus berupa angka >= 0.');
+    if (!Number.isFinite(act) || act < 0) throw new Error('Actual (Qty Fisik) harus berupa angka >= 0.');
+    const sales = Math.max(0, Number(salesQty) || 0);
     const bad = Math.max(0, Number(badQty) || 0);
     const ldp = Math.max(0, Number(ldpQty) || 0);
-    const selisih = act - sys;
+    const gap = act + sales - sys;
+    const acc = slocAccuracy === 'TIDAK SESUAI SLOC' ? 'TIDAK SESUAI SLOC' : 'SESUAI SLOC';
+    const label = validationLabel === 'TIDAK ADA LABEL' ? 'TIDAK ADA LABEL' : 'ADA LABEL';
     const ts = timestampWIB();
 
     const s = await sheets();
     await pastikanTab(s, RESULT_TAB, [
-      'Timestamp',
       'PIC',
+      'TIMESTAMP',
       'SKU',
       'SKU Name',
       'SLOC',
-      'System Available',
-      'Actual Qty',
-      'Selisih',
+      'Available',
       'Bad Qty',
       'LDP Qty',
-      'Catatan'
+      'Actual',
+      'Sales',
+      'Gap',
+      'Sloc Accuracy',
+      'Validation Label'
     ]);
 
-    const row = [ts, email, skuClean, String(name ?? '').trim(), slocClean, sys, act, selisih, bad, ldp, String(catatan ?? '').trim()];
-    await s.panggil(`/values/${s.range(RESULT_TAB, 'A:K')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', {
+    const row = [email, ts, skuClean, String(name ?? '').trim(), slocClean, sys, bad, ldp, act, sales, gap, acc, label];
+    const appendRes = await s.panggil(`/values/${s.range(RESULT_TAB, 'A:M')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', {
       values: [row]
     });
 
-    // Update juga baris yang cocok di tab DCC V2 SK: A:B = [Timestamp, PIC], I:M = [Actual Qty, Selisih, Bad Qty, LDP Qty, Catatan]
+    const warnaSel = (sheetId, rowIdx, colIdx, hijau) => ({
+      repeatCell: {
+        range: { sheetId, startRowIndex: rowIdx - 1, endRowIndex: rowIdx, startColumnIndex: colIdx, endColumnIndex: colIdx + 1 },
+        cell: {
+          userEnteredFormat: {
+            backgroundColor: hijau ? { red: 0.73, green: 0.97, blue: 0.82 } : { red: 1, green: 0.8, blue: 0.83 },
+            textFormat: { bold: true, foregroundColor: hijau ? { red: 0.09, green: 0.4, blue: 0.2 } : { red: 0.62, green: 0.07, blue: 0.22 } }
+          }
+        },
+        fields: 'userEnteredFormat(backgroundColor,textFormat)'
+      }
+    });
+
+    const colorRequests = [];
+    const resSheetId = s.cariId(RESULT_TAB);
+    const matchRes = String(appendRes.updates?.updatedRange || '').match(/![A-Z]+(\d+)/);
+    if (resSheetId !== undefined && matchRes) {
+      const rIdx = Number(matchRes[1]);
+      colorRequests.push(
+        warnaSel(resSheetId, rIdx, 11, acc === 'SESUAI SLOC'),
+        warnaSel(resSheetId, rIdx, 12, label === 'ADA LABEL')
+      );
+    }
+
+    // Update baris yang cocok di tab DCC V2 SK:
+    // A:B = [PIC, TIMESTAMP], I:M = [Actual, Sales, Gap, Sloc Accuracy, Validation Label]
     const srcTab = s.cari(SOURCE_TAB);
     let updatedRow = null;
     if (srcTab) {
@@ -198,15 +231,26 @@ const fungsi = {
       if (idx >= 0) {
         updatedRow = idx + 2;
         await s.panggil(`/values/${s.range(srcTab, `A${updatedRow}:B${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
-          values: [[ts, email]]
+          values: [[email, ts]]
         });
         await s.panggil(`/values/${s.range(srcTab, `I${updatedRow}:M${updatedRow}`)}?valueInputOption=RAW`, 'PUT', {
-          values: [[act, selisih, bad, ldp, String(catatan ?? '').trim()]]
+          values: [[act, sales, gap, acc, label]]
         });
+        const srcSheetId = s.cariId(SOURCE_TAB);
+        if (srcSheetId !== undefined) {
+          colorRequests.push(
+            warnaSel(srcSheetId, updatedRow, 11, acc === 'SESUAI SLOC'),
+            warnaSel(srcSheetId, updatedRow, 12, label === 'ADA LABEL')
+          );
+        }
       }
     }
 
-    return { timestamp: ts, pic: email, sku: skuClean, sloc: slocClean, actualQty: act, selisih, updatedRow };
+    if (colorRequests.length) {
+      await s.panggil(':batchUpdate', 'POST', { requests: colorRequests });
+    }
+
+    return { timestamp: ts, pic: email, sku: skuClean, sloc: slocClean, actualQty: act, salesQty: sales, selisih: gap, acc, label, updatedRow };
   }
 };
 
