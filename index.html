@@ -188,10 +188,11 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
   <div class="shell">
     <div class="hdr">
       <div class="logo">📋</div>
-      <div>
+      <div style="min-width:0;flex:1">
         <h1>DCC V2 SK</h1>
         <p id="subhdr">Memuat daftar task dari spreadsheet...</p>
       </div>
+      <button class="pill" id="refreshTaskBtn" type="button" style="margin-left:auto">🔄 Muat Ulang</button>
     </div>
 
     <div class="pic-bar">
@@ -220,11 +221,9 @@ dialog::backdrop{background:rgba(2,6,18,.75);backdrop-filter:blur(4px)}
       </div>
       <div class="pills" id="pills">
         <button class="pill aktif" data-f="all">Semua</button>
-        <button class="pill" data-f="L2">Lantai 2</button>
-        <button class="pill" data-f="L3">Lantai 3</button>
-        <button class="pill" data-f="wait">Belum Input</button>
-        <button class="pill" data-f="done">Sudah Input</button>
-        <button class="pill" id="refreshTaskBtn" type="button">🔄 Muat Ulang</button>
+        <button class="pill" data-f="wait">Belum di Input</button>
+        <button class="pill" data-f="done">Sudah di Input</button>
+        <button class="pill aktif" id="sortSlocBtn" type="button">SLOC A-Z</button>
       </div>
       <div class="grid" id="grid"></div>
     </section>
@@ -316,6 +315,7 @@ const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 let TASKS = [];
 let RIWAYAT = [];
 let FILTER = 'all';
+let SORT_SLOC = 'asc';
 let VIEW = 'task';
 let SELECTED = null;
 let SLOC_ACC = 'SESUAI SLOC';
@@ -393,12 +393,13 @@ function renderAll() {
   const q = $('q').value.trim().toLowerCase();
   const list = TASKS.filter(t => {
     const isDone = doneByKey.has(t.sku + '|' + t.sloc);
-    if (FILTER === 'L2' && !t.sloc.startsWith('L2-')) return false;
-    if (FILTER === 'L3' && !t.sloc.startsWith('L3-')) return false;
     if (FILTER === 'wait' && isDone) return false;
     if (FILTER === 'done' && !isDone) return false;
     if (q && !(t.sku + ' ' + t.name + ' ' + t.sloc).toLowerCase().includes(q)) return false;
     return true;
+  }).sort((a, b) => {
+    const cmp = a.sloc.localeCompare(b.sloc, undefined, { numeric: true });
+    return SORT_SLOC === 'asc' ? cmp : -cmp;
   });
 
   $('grid').innerHTML = list.length
@@ -511,7 +512,12 @@ $('pills').onclick = e => {
   const b = e.target.closest('[data-f]');
   if (!b) return;
   FILTER = b.dataset.f;
-  $('pills').querySelectorAll('.pill').forEach(p => p.classList.toggle('aktif', p === b));
+  $('pills').querySelectorAll('[data-f]').forEach(p => p.classList.toggle('aktif', p === b));
+  renderAll();
+};
+$('sortSlocBtn').onclick = () => {
+  SORT_SLOC = SORT_SLOC === 'asc' ? 'desc' : 'asc';
+  $('sortSlocBtn').textContent = SORT_SLOC === 'asc' ? 'SLOC A-Z' : 'SLOC Z-A';
   renderAll();
 };
 $('q').oninput = renderAll;
